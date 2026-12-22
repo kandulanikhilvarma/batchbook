@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { assertHealthy, batchKey, batchShort, diffCompanies, mergeWeek, sameWords, normalise, safeUrl } from '../scripts/lib/companies.mjs';
-import { background, callToAction, extractSite, fonts, pageProblem, palette, robotsAllowsRoot, toHex } from '../scripts/lib/extract.mjs';
+import { background, callToAction, extractSite, features, fonts, once, pageProblem, palette, robotsAllowsRoot, toHex } from '../scripts/lib/extract.mjs';
+import { crossings, launchPitch, lineage, openFields, origin, ORIGIN_GROUPS, secondChances } from '../scripts/lib/ideas.mjs';
+import { computeMarkets } from '../scripts/lib/markets.mjs';
+import { APPROACHES, FIELDS, motion, plausible } from '../site/lexicon.js';
 import { excerpt, matchLaunches, sentences } from '../scripts/lib/launches.mjs';
 import { clip, escapeHtml, plain } from '../scripts/lib/text.mjs';
 
@@ -116,4 +120,88 @@ test('a second run in the same week merges instead of adding a new week', () => 
 test('punctuation alone does not count as a new headline', () => {
   assert.ok(sameWords('Meet Bit .', 'Meet Bit'));
   assert.ok(!sameWords('Tech hiring is changing', 'Hire for the agentic era'));
+});
+
+test('text repeated by an animation is read once', () => {
+  assert.equal(once('Book a demo Book a demo'), 'Book a demo');
+  assert.equal(once('EHR Integrated EHR Integrated EHR Integrated'), 'EHR Integrated');
+  assert.equal(once('gloglo'), 'gloglo');
+  assert.equal(callToAction('<a><span>Book a demo</span><span>Book a demo</span></a>'), 'Book a demo');
+});
+
+test('homepage headings keep product points and drop page furniture', () => {
+  const html = '<h2>Match invoices to orders</h2><h2>Trusted by thousands</h2><h3>Approve spend from Slack</h3><h2>Ready to start?</h2><footer><h3>Legal and other links</h3></footer><h2>Match invoices to orders</h2>';
+  assert.deepEqual(features(html), ['Match invoices to orders', 'Approve spend from Slack']);
+});
+
+test('the main button shows how people start', () => {
+  assert.equal(motion('Book a demo'), 'Talk to sales first');
+  assert.equal(motion('Join the waitlist'), 'Join a waitlist');
+  assert.equal(motion('Start free trial'), 'Start on your own');
+  assert.equal(motion(null), null);
+});
+
+const company = (slug, batch, status = 'Active', over = {}) => ({ slug, name: slug, batch, status, one: `${slug} makes things`, long: '', tags: ['Drones'], industry: 'Industrials', sub: 'Drones', team: 5, top: 0, kw: [], ...over });
+// Batches under 20 companies are still filling up, so they do not count as the newest.
+const batchOf = (prefix, batch, over) => Array.from({ length: 20 }, (_, i) => company(`${prefix}${i}`, batch, 'Active', over));
+
+test('gaps count companies by approach and field, and skip fields asked to skip', () => {
+  const list = [company('a', 'Winter 2026', 'Active', { one: 'AI agents for insurance', tags: [] }), company('b', 'Winter 2026', 'Active', { one: 'Marketplace for farmers', tags: [] })];
+  const grid = crossings(list);
+  assert.equal(grid.approaches.length, APPROACHES.length);
+  assert.equal(grid.cells.length, FIELDS.length);
+  const x = APPROACHES.findIndex((a) => a.name === 'AI agents');
+  const y = FIELDS.findIndex((f) => f.name === 'Insurance');
+  assert.deepEqual(grid.cells[y][x].slugs, ['a']);
+  assert.ok(openFields(grid, 'AI agents', ['Insurance'], 50).every((f) => (f.name ?? f.field) !== 'Insurance'));
+});
+
+test('lineage splits close matches by when they were funded', () => {
+  const similar = [company('old', 'Winter 2015'), company('peer', 'Winter 2020'), company('new', 'Winter 2025')].map((c) => ({ company: c, score: 10 }));
+  const { before, during, after } = lineage(company('me', 'Summer 2020'), [...similar, { company: company('far', 'Winter 2010'), score: 1 }]);
+  assert.deepEqual([before, during, after].map((l) => l.map((c) => c.slug)), [['old'], ['peer'], ['new']]);
+});
+
+test('second chances need a closed company and two recent ones in the same market', () => {
+  const closed = company('closed', 'Winter 2015', 'Inactive');
+  const later = [company('one', 'Winter 2026'), company('two', 'Spring 2026')];
+  const other = company('other', 'Summer 2026', 'Active', { tags: ['Law'], sub: 'Legal' });
+  const rest = batchOf('rest', 'Summer 2026', { tags: [], sub: 'B2B' });
+  const map = (list) => new Map([['closed', list.map((c) => ({ company: c, score: 5 }))]]);
+  assert.deepEqual(secondChances([closed, ...later, ...rest], map(later)).map((x) => x.company.slug), ['closed']);
+  assert.equal(secondChances([closed, later[0], other, ...rest], map([later[0], other])).length, 0);
+});
+
+test('markets show direction and judge outcomes on older companies only', () => {
+  const list = [
+    ...Array.from({ length: 3 }, (_, i) => company(`old${i}`, 'Winter 2015', i ? 'Active' : 'Inactive')),
+    ...batchOf('law', 'Winter 2024', { tags: ['Law'] }),
+    ...batchOf('new', 'Winter 2026'),
+  ];
+  const { markets, bySlug } = computeMarkets(list, { new0: { cta: 'Book a demo' } });
+  assert.deepEqual(markets.map((m) => m.name), ['Drones', 'Law']);
+  const drones = bySlug.get('drones');
+  assert.deepEqual([drones.recent, drones.prior, drones.direction], [20, 0, 'Rising']);
+  assert.equal(drones.mature.n ?? drones.mature.total, 3);
+  assert.deepEqual(bySlug.get('drones').motions, [{ name: 'Talk to sales first', n: 1 }]);
+});
+
+test('founder reasons are grouped only when the wording is clear', () => {
+  assert.equal(origin('We pivoted from a chat app'), 'Changed direction');
+  assert.equal(origin('While working at a bank, we saw this daily'), 'Found it at work');
+  assert.equal(origin('Payments are slow'), null);
+  assert.ok(ORIGIN_GROUPS.some((g) => g.name === 'Came out of research'));
+  assert.equal(launchPitch('Launch HN: Acme (YC W21) – Rockets for coyotes'), 'Rockets for coyotes');
+});
+
+test('idea briefs are complete and point at real companies', async () => {
+  const read = async (path) => JSON.parse(await readFile(new URL(`../${path}`, import.meta.url), 'utf8'));
+  const [ideas, companies] = await Promise.all([read('content/ideas.json'), read('data/companies.json')]);
+  const slugs = new Set((Array.isArray(companies) ? companies : Object.values(companies)).map((c) => c.slug));
+  assert.equal(new Set(ideas.map((i) => i.id)).size, ideas.length);
+  for (const i of ideas) {
+    for (const key of ['id', 'route', 'title', 'who', 'problem', 'first', 'why', 'risk', 'test']) assert.ok(i[key], `${i.id} has no ${key}`);
+    for (const slug of [i.from, ...i.seen].flat().filter(Boolean)) assert.ok(slugs.has(slug), `${i.id} names ${slug}`);
+  }
+  assert.ok(APPROACHES.every((a) => FIELDS.some((f) => plausible(a.name, f.name))));
 });

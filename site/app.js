@@ -1,5 +1,5 @@
-const BASE = document.documentElement.dataset.base;
-const $ = (selector, root = document) => root.querySelector(selector);
+export const BASE = document.documentElement.dataset.base;
+export const $ = (selector, root = document) => root.querySelector(selector);
 const STATUS = ['Active', 'Acquired', 'Public', 'Inactive'];
 const FIELDS = ['slug', 'name', 'one', 'batch', 'status', 'industry', 'tags', 'story', 'color', 'team', 'top', 'fonts', 'tech', 'cta'];
 const SEASON = { Winter: 1, Spring: 2, Summer: 3, Fall: 4 };
@@ -9,20 +9,20 @@ const batchKey = (b) => {
   const [season, year] = b.split(' ');
   return Number(year) * 10 + (SEASON[season] ?? 0) || 0;
 };
-const batchShort = (b) => {
+export const batchShort = (b) => {
   const [season, year] = b.split(' ');
   return LETTER[season] ? `${LETTER[season]}${year.slice(2)}` : 'No batch';
 };
 
 let loading;
-function loadIndex() {
+export function loadIndex() {
   loading ??= fetch(`${BASE}/index.json`)
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
     .then((list) => list.map((values) => Object.fromEntries(FIELDS.map((f, i) => [f, values[i]]))));
   return loading;
 }
 
-const saved = {
+export const saved = {
   read() {
     try {
       return new Set(JSON.parse(localStorage.getItem('batchbook:saved') ?? '[]'));
@@ -42,7 +42,7 @@ const saved = {
   },
 };
 
-function node(tag, props = {}, ...children) {
+export function node(tag, props = {}, ...children) {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...children);
   return element;
@@ -66,7 +66,7 @@ function saveButton(company, on) {
   return button;
 }
 
-function companyRow(c, set) {
+export function companyRow(c, set) {
   const tile = node('span', { className: 'tile', textContent: ([...c.name.replace(/[^\p{L}\p{N}]/gu, '')][0] ?? '?').toUpperCase() });
   tile.setAttribute('aria-hidden', 'true');
   if (c.color) Object.assign(tile.style, { background: c.color, color: readableInk(c.color) });
@@ -227,7 +227,8 @@ async function startExplore(form) {
   const more = $('#more');
   const active = $('#active-filters');
   const names = ['q', 'batch', 'industry', 'status', 'sort', 'story', 'top', 'saved'];
-  const extras = { font: 'Font', tech: 'Tool', cta: 'Button' };
+  const extras = { font: 'Font', tech: 'Tool', cta: 'Button', market: 'Market' };
+  const markets = JSON.parse(form.dataset.markets);
   const params = new URLSearchParams(location.search);
   for (const name of names) {
     const field = form.elements[name];
@@ -270,6 +271,7 @@ async function startExplore(form) {
       (!special.font || has(c.fonts, special.font)) &&
       (!special.tech || has(c.tech, special.tech)) &&
       (!special.cta || c.cta.toLowerCase().replace(/[!.]+$/, '') === special.cta.toLowerCase().replace(/[!.]+$/, '')) &&
+      (!special.market || (markets[special.market] ?? [special.market]).some((t) => c.tagSet.has(t.toLowerCase()))) &&
       tests.every((t) => t.test(c.text)));
     const relevance = (c) => (c.lowerName === phrase ? 4 : phrase && c.lowerName.startsWith(phrase) ? 3 : 0) + (c.tagSet.has(phrase) ? 1 : 0);
     const sorts = {

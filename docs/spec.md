@@ -11,13 +11,19 @@ founders started, how they built it, what the product site looks like, and what 
 
 | Page | Job |
 |---|---|
-| Home | A wall of every company by batch, plus the week's changes |
+| Home | A wall of every company by batch, three daily prompts and the week's changes |
 | Explore | Search and filter all companies; save favourites in the browser |
-| Company | Facts, founder story, homepage design, stack, links, similar companies |
+| Company | Facts, product points, founder story, pitch then and now, homepage design, stack, links, what came before and after, private notes |
+| Markets | Each market's entries by year, outcomes, leaders, closures and neighbours |
 | Patterns | Trends by batch, industry, font, colour, stack and call to action |
 | Teardowns | 12 researched deep dives, every claim linked to a source |
 | This Week | New companies, exits, shutdowns, changed pitches, new launches |
-| Idea Lab | Describe an idea, see similar companies and how they turned out |
+| Ideas | 24 briefs, filtered by where the idea came from and who it suits |
+| Second chances | Closed companies beside recent ones in the same market |
+| Open gaps | Approaches against fields, coloured by actual count over expected count |
+| Origins | Founder quotes grouped by where the idea came from |
+| Idea Lab | Test an idea, work backwards from a company, or get a random one |
+| Notebook | Ideas, notes and comparisons kept in browser storage, with export and restore |
 
 ## Sources and rules
 
@@ -25,7 +31,7 @@ founders started, how they built it, what the product site looks like, and what 
 |---|---|---|
 | yc-oss/api | Company facts | Keep facts, one-liners and derived keywords. Do not republish long descriptions |
 | Hacker News (Algolia API) | Founder "Launch HN" posts | One short excerpt per question, linked to the post |
-| Company homepages | Design, stack, links | Obey robots.txt, identify as BatchbookBot, root page and two stylesheets only |
+| Company homepages | Design, stack, links, up to eight section headings | Obey robots.txt, identify as BatchbookBot, root page and two stylesheets only |
 | YC blog RSS | Headlines | Title and link only |
 | ycombinator.com, LinkedIn | Nothing copied | Link out only; their terms ban scraping |
 
@@ -40,8 +46,13 @@ previous data stays live. A homepage that fails to load keeps its last good reco
 ## Architecture
 
 Node 22, no runtime dependencies. `scripts/` turns sources into JSON in `data/`;
-`scripts/build.mjs` turns JSON into static HTML in `dist/`. Search and the Idea Lab run in the
+`scripts/build.mjs` turns JSON into static HTML in `dist/`. Search, the Idea Lab and the Notebook run in the
 browser, so there is no server, database or API key to maintain.
+
+`site/lexicon.js` names the approaches and fields. The build and the browser both load it, so the
+map and the Idea Lab always agree. `scripts/lib/ideas.mjs` finds gaps, second chances and lineages,
+and `scripts/lib/markets.mjs` measures markets. The Monday run recalculates all of them. The briefs
+in `content/ideas.json` change only when someone edits them.
 
 ## Look
 

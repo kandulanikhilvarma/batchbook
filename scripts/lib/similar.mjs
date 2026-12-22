@@ -30,6 +30,6 @@ export function findSimilar(companies, count = 6) {
       best.splice(at, 0, [j, score]);
       if (best.length > count) best.pop();
     }
-    return [company.slug, best.map(([j]) => companies[j])];
+    return [company.slug, best.map(([j, score]) => ({ company: companies[j], score }))];
   }));
 }

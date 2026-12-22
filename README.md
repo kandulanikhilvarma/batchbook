@@ -10,12 +10,25 @@ Batchbook is an independent project. It is not affiliated with or endorsed by Y 
 
 ## What is in it
 
-- **Explore**: search 6,400+ companies by batch, industry, status, font or website tool.
-- **Company pages**: what they make, links and contacts, why and how the founders say they built it, and the colors, fonts and tools on their homepage.
-- **Patterns**: what repeats across batches and homepages.
+Study companies:
+
+- **Explore**: search 6,400+ companies by batch, industry, status, market, font or website tool.
+- **Company pages**: what the product does, why and how the founders say they built it, the pitch at launch next to the pitch now, homepage design and tools, and which similar companies came before and after.
+- **Markets**: 134 markets, each with who entered, how the older companies ended up, who went furthest and who closed.
+- **Patterns**: what repeats across batches and homepages, including how companies ask people to start.
 - **Teardowns**: how 12 companies started, what they built first and what to borrow. Each claim links to its source.
 - **This week**: new companies, exits, closures and rewritten pitches.
-- **Idea lab**: describe an idea and see the closest YC companies and how they turned out. It runs in your browser and your text is not uploaded.
+
+Find an idea:
+
+- **Idea briefs**: 24 starting points with the problem, a first version, the biggest risk and a test to run this week. AI wrote them and nobody has proven them.
+- **Second chances**: companies that closed, next to recent ones working on something close.
+- **Open gaps**: a map of who companies serve against how their product works, showing the rare pairings.
+- **How founders found theirs**: reasons for starting, in the founders' own words, grouped by where the idea came from.
+- **Idea lab**: test an idea against every YC company, work backwards from any company in six ways, or ask for a random idea.
+- **Notebook**: your ideas, saved companies and notes, with a side-by-side comparison and a Markdown download.
+
+The Idea lab and Notebook run in your browser. What you type is not uploaded, and clearing your browser data deletes it, so download a backup.
 
 ## How the weekly update works
 
@@ -54,11 +67,14 @@ node scripts/scan-all.mjs # re-read every homepage (takes several minutes)
 | Company facts | [yc-oss/api](https://github.com/yc-oss/api), a public copy of the YC directory |
 | Founder stories | Short excerpts from Launch HN posts through the [HN Search API](https://hn.algolia.com/api) |
 | Homepage design | Each company's public homepage, read by BatchbookBot, which obeys `robots.txt` |
+| Product points | Section headings on each company's homepage |
 | Teardowns | Written by AI from the sources listed on each page |
+| Idea briefs | Written by AI from the patterns in this data, in [`content/ideas.json`](content/ideas.json) |
 
 - YC rarely says why it funded a company, so Batchbook shows the founders' own reasons instead.
 - LinkedIn does not allow copying posts, so company pages link to them.
 - Founder excerpts are picked by software. Read the full post before relying on one.
+- Markets, gaps and similar companies are matched on words and tags. Some companies are missed or misplaced, and an empty gap may be empty for a good reason.
 - Tools found on a homepage run the website, not necessarily the product.
 
 To correct a record or remove your company's homepage data, open an issue.

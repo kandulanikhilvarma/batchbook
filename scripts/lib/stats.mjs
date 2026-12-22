@@ -1,3 +1,4 @@
+import { motion } from '../../site/lexicon.js';
 import { batchKey } from './companies.mjs';
 import { hsl } from './extract.mjs';
 
@@ -42,7 +43,10 @@ export function computeStats(companies, sites) {
   });
   const read = Object.values(sites);
   const withBackground = read.filter((s) => s.bg);
+  const motions = read.map((s) => motion(s.cta)).filter(Boolean);
   return {
+    motions: rank(tally(motions), 5),
+    motionSites: motions.length,
     batches,
     byYear,
     status: Object.fromEntries(tally(companies.map((c) => c.status))),

@@ -189,11 +189,14 @@ const CTA = /^(get|start|try|book|request|schedule|sign up|join|download|install
 const ONE_WORD_CTA = /^(download|subscribe|donate|join|apply|install|play|shop|start)$/i;
 const NOT_CTA = /cookie|privacy|menu|navigation|search|close|skip|language|preferences|settings|terms/i;
 
+// Animated buttons and headings hold their text twice, once for each state.
+export const once = (text) => text.replace(/^(.{5,}?)(?:\s+\1)+$/, '$1').trim();
+
 export function callToAction(html) {
   const body = html.replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ').slice(0, 400_000);
   const counts = new Map();
   for (const [, , inner] of body.matchAll(/<(a|button)\b[^>]*>([\s\S]{1,1500}?)<\/\1>/gi)) {
-    const label = plain(inner).replace(/[→›»↗>]+\s*$/, '').trim();
+    const label = once(plain(inner).replace(/[→›»↗>]+\s*$/, '').trim());
     if (label.length < 3 || label.length > 28 || !CTA.test(label) || NOT_CTA.test(label)) continue;
     if (!label.includes(' ') && !ONE_WORD_CTA.test(label)) continue;
     const k = label.toLowerCase();
@@ -204,6 +207,29 @@ export function callToAction(html) {
   const generic = (l) => /^(learn|read|see|view|explore|find|discover|watch)\b/i.test(l);
   const best = [...counts.values()].sort((a, b) => generic(a.label) - generic(b.label) || b.n - a.n || a.order - b.order)[0];
   return best?.label ?? null;
+}
+
+const NOT_FEATURE = /^(what we (do|offer)|who we (are|work)|how we work|meet (the|our)|our [\w&-]+( [\w&-]+)?$|built for$|covered by|supported by|getting started|why it matters|more information|thank you|explore our|works? with us|build with us|partner with us|the (problem|challenge|solution)$|shop by|recent |estimated total|industries we)|word for it|open roles|speak for themselves|own words|success stories|customer stories|pregunt|pergunt|see (it|how it) (in action|works)|ask us|create your account|to be loved|cookie|privacy|terms of|no results|and more$|what.s new|are saying|businesses trust|see customer|product tour|newsletter|subscribe|testimonial|frequently asked|\bfaqs?\b|questions|follow us|contact|sign up|sign in|log ?in|get started|get in touch|book a|request a|schedule a|\bdemo\b|join (us|our|the)|trusted by|loved by|backed by|our (team|investors|customers|partners|story|mission|values|clients)|careers|we're hiring|latest|\bblog\b|\bnews\b|press|resources|quick links|site ?map|navigation|\bmenu\b|ready to|try it|start (free|building|now|today)|learn more|read more|coming soon|copyright|all rights|as seen|featured in|what (people|our|customers|users).*(say|think)|case stud|page not found|404|javascript|select your|choose your|loading|shopping cart|your cart|company$|^(about|product|products|solutions|legal|social|support|company|pricing|home|features|how it works|use cases|integrations|customers|partners|team|benefits|overview|developers|enterprise|industries|platform|locations?|address|email|phone|links|explore|connect|community|docs|documentation|download|testimonials|services|investors|why us|results|monthly|yearly|free|pro|basic|starter|business|team|growth|scale|custom|premium)$/i;
+
+export const isFeature = (text) => !NOT_FEATURE.test(text);
+
+// Section headings are where a company lists what its product does.
+export function features(html, h1 = '') {
+  const body = html.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|noscript|svg|nav|footer|template)\b[\s\S]*?<\/\1>/gi, ' ').slice(0, 900_000);
+  const seen = new Set([h1.toLowerCase().replace(/[^a-z0-9]/g, '')]);
+  const found = [];
+  for (const [, , inner] of body.matchAll(/<(h[23])\b[^>]*>([\s\S]{1,2000}?)<\/\1>/gi)) {
+    const text = once(plain(inner)).replace(/^[\d.\s/)|#-]+(?=[A-Z])/, '').replace(/[.:→›\s]+$/, '');
+    const letters = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const count = text.split(' ').length;
+    if (text.length < 9 || text.length > 90 || count < 2 || count > 14 || /\?$/.test(text) || !isFeature(text)) continue;
+    if (!/^[\x20-\x7e\u00a0-\u024f\u2010-\u2026\u2122]+$/.test(text) || (text.match(/[\d$%]/g) ?? []).length > text.length / 4) continue;
+    if (/^["'“]/.test(text) || seen.has(letters)) continue;
+    seen.add(letters);
+    found.push(text);
+    if (found.length === 8) break;
+  }
+  return found.length > 1 ? found : [];
 }
 
 export function extractSite({ html, css, headers, url }) {
@@ -244,9 +270,10 @@ export function extractSite({ html, css, headers, url }) {
   const haystack = `${html}\n${css.slice(0, 400_000)}`;
   return {
     title: plain(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '', 120) || null,
-    h1: plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '', 160) || null,
+    h1: plain(once(plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '')), 160) || null,
     desc: plain(plain(meta.get('description') || meta.get('og:description') || ''), 220) || null,
     cta: callToAction(html),
+    features: features(html, plain(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '')),
     bg: background(html, allCss),
     colors: palette(allCss),
     fonts: fonts(html, allCss),
