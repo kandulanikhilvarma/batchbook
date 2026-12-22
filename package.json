@@ -1,0 +1,16 @@
+{
+  "name": "batchbook",
+  "version": "1.0.0",
+  "description": "Learn from every company Y Combinator has funded. Updated weekly.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "update": "node scripts/update.mjs",
+    "scan": "node scripts/scan-all.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test",
+    "dev": "node scripts/serve.mjs"
+  }
+}

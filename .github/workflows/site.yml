@@ -1,0 +1,76 @@
+name: Update and publish
+
+on:
+  schedule:
+    - cron: '17 6 * * 1' # Mondays, 06:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Collect companies, launch posts and news
+        if: github.event_name != 'push'
+        run: node scripts/update.mjs
+
+      # Keeps last week's design data if too many homepages are unreachable.
+      - name: Read company homepages
+        id: scan
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/scan-all.mjs
+      - name: Note a skipped homepage scan
+        if: steps.scan.outcome == 'failure'
+        run: echo "::warning::The homepage scan failed, so last week's design data was kept."
+
+      - run: node --test
+      - run: node scripts/build.mjs
+        env:
+          BASE_PATH: /batchbook
+          SITE_URL: ${{ vars.SITE_URL || 'https://kandulanikhilvarma.github.io/batchbook' }}
+
+      - name: Save the new data
+        if: github.event_name != 'push'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Weekly data for $(date -u +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
