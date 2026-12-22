@@ -90,6 +90,12 @@ export function mergeChanges(older = [], newer = []) {
   return [...bySlug.values()].filter((c) => c.from !== c.to);
 }
 
+// Ignores punctuation, spacing and capitals, which change without the message changing.
+export function sameWords(a, b) {
+  const letters = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  return letters(a) === letters(b);
+}
+
 export function mergeWeek(older, newer) {
   const union = (key) => [...new Set([...(older[key] ?? []), ...(newer[key] ?? [])])];
   return {

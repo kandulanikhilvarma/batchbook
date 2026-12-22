@@ -45,7 +45,7 @@ jobs:
       - run: node scripts/build.mjs
         env:
           BASE_PATH: /batchbook
-          SITE_URL: ${{ vars.SITE_URL || 'https://kandulanikhilvarma.github.io/batchbook' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://kandula.studio/batchbook' }}
 
       - name: Save the new data
         if: github.event_name != 'push'

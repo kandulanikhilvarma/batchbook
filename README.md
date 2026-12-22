@@ -2,6 +2,8 @@
 
 Learn from every company Y Combinator has funded. The data refreshes itself every Monday.
 
+**Open it: [batchbook-three.vercel.app](https://batchbook-three.vercel.app)** or the [GitHub Pages copy](https://kandula.studio/batchbook/)
+
 ![Batchbook home page: every YC company as one square, grouped by year](docs/home.png)
 
 Batchbook is an independent project. It is not affiliated with or endorsed by Y Combinator.

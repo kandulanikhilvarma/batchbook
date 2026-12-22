@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assertHealthy, batchKey, batchShort, diffCompanies, mergeWeek, normalise, safeUrl } from '../scripts/lib/companies.mjs';
+import { assertHealthy, batchKey, batchShort, diffCompanies, mergeWeek, sameWords, normalise, safeUrl } from '../scripts/lib/companies.mjs';
 import { background, callToAction, extractSite, fonts, pageProblem, palette, robotsAllowsRoot, toHex } from '../scripts/lib/extract.mjs';
 import { excerpt, matchLaunches, sentences } from '../scripts/lib/launches.mjs';
 import { clip, escapeHtml, plain } from '../scripts/lib/text.mjs';
@@ -111,4 +111,9 @@ test('a second run in the same week merges instead of adding a new week', () => 
   assert.deepEqual(merged.status, []);
   assert.deepEqual(merged.pitch, change('A', 'C'));
   assert.equal(merged.date, '2026-12-22');
+});
+
+test('punctuation alone does not count as a new headline', () => {
+  assert.ok(sameWords('Meet Bit .', 'Meet Bit'));
+  assert.ok(!sameWords('Tech hiring is changing', 'Hire for the agentic era'));
 });

@@ -1,5 +1,5 @@
 // Joins shard files into data/sites.json. Usage: node scripts/merge-scan.mjs shard1.json shard2.json ...
-import { mergeChanges } from './lib/companies.mjs';
+import { mergeChanges, sameWords } from './lib/companies.mjs';
 import { readJson, writeJson } from './lib/io.mjs';
 
 const previous = await readJson('data/sites.json', {});
@@ -14,7 +14,7 @@ if (fresh < eligible.size * 0.6) throw new Error(`Only ${fresh} of ${eligible.si
 const headlines = [];
 for (const [slug, site] of Object.entries(merged)) {
   const old = previous[slug]?.h1;
-  if (old && site.h1 && old !== site.h1) headlines.push({ slug, from: old, to: site.h1 });
+  if (old && site.h1 && !sameWords(old, site.h1)) headlines.push({ slug, from: old, to: site.h1 });
 }
 await writeJson('data/sites.json', Object.fromEntries(Object.entries(merged).sort(([a], [b]) => a.localeCompare(b))));
 
